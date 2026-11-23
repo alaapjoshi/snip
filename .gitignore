@@ -1,0 +1,4 @@
+.build/
+Snip.app/
+.DS_Store
+.swiftpm/
