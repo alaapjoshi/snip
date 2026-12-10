@@ -94,7 +94,7 @@ An `Edit` holds the source URL and a list of time ranges. Splitting replaces one
 
 ## Author
 
-**Alaap Joshi** - Computer Science + Cognitive Science, Rutgers University-New Brunswick
+**Alaap Joshi** - Computer Science + Data Science, Rutgers University-New Brunswick
 [GitHub](https://github.com/alaapjoshi) | [LinkedIn](https://linkedin.com/in/alaapjoshi)
 
 ## License
