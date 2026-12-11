@@ -1,0 +1,22 @@
+{
+ "title": "Snip",
+ "eyebrow": "Native macOS app",
+ "tagline": "Cut unwanted sections from a video and export an MP4 on your Mac.",
+ "chips": [
+  "Swift",
+  "SwiftUI",
+  "AVFoundation",
+  "SwiftPM"
+ ],
+ "accent": "#7650F3",
+ "stats": [
+  [
+   "4",
+   "XCTest cases"
+  ],
+  [
+   "0",
+   "external Swift package dependencies"
+  ]
+ ]
+}

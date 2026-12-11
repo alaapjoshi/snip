@@ -1,102 +1,73 @@
-# Snip
+<p align="center"><img src="docs/images/banner.png" alt="Snip, a native macOS video trimmer"></p>
 
-> A small native Mac app for cutting one video into clips, removing the parts you don't want, and exporting an MP4.
+Snip is a native Mac app for anyone who needs to cut unwanted sections from a single video and export the result as an MP4.
 
 ![Swift](https://img.shields.io/badge/Swift-5.10-FA7343?style=flat&logo=swift&logoColor=white) ![SwiftUI](https://img.shields.io/badge/SwiftUI-AVFoundation-0D96F6?style=flat&logo=swift&logoColor=white) ![License](https://img.shields.io/badge/license-MIT-blue?style=flat)
 
-![Project cover](docs/images/cover.png)
+## Highlights
 
-## About
-
-Snip is for quick trims when opening a full editor like iMovie is too much. It opens one video, lets you split it at the playhead and delete clips, and exports the result as an MP4. The editing model is a plain list of time ranges over the original file, and the same AVFoundation composition drives both the preview and the export, so what you see is what gets written.
-
-## Features
-
-- Opens a video by File, Open, drag and drop, or Finder's Open With.
-- Shows a timeline with a filmstrip of thumbnails and a draggable playhead.
-- Splits the clip at the playhead (Command-B) and deletes the selected clip, as many times as you like.
-- Undoes edits (Command-Z) and plays the edited result in the preview (Space).
-- Uses a translucent window and Liquid Glass buttons on macOS 26, with the player kept on solid black; older macOS versions get the standard look.
-- Exports an MP4 and keeps the original audio in sync, including phone videos that need rotation.
+- Scrub a filmstrip timeline, split at the playhead, delete selected clips, and undo edits.
+- Preview and export use the same composition builder, which preserves the source video's orientation and aligns its first audio track with the retained clips.
+- **4 XCTest cases** cover repeated cuts, edge cases, and MP4 export of a rotated video with audio.
+- **0 external Swift package dependencies** for the app and editing core.
 
 ## Gallery
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/gallery-1.png" alt="Screenshot of the Snip editor with a video, transport controls and a timeline split into two clips" /><br /><sub>Real screenshot: a 12-second sample video split into two clips</sub></td>
-    <td width="50%"><img src="docs/images/gallery-2.png" alt="List of Snip keyboard shortcuts" /><br /><sub>Menu shortcuts defined in the app</sub></td>
+    <td width="50%"><img src="docs/images/gallery-1.png" alt="Screenshot of the Snip editor with a video, transport controls and a timeline split into two clips" /><br /><sub>Editor with two clips on the timeline</sub></td>
+    <td width="50%"><img src="docs/images/gallery-2.png" alt="List of Snip keyboard shortcuts" /><br /><sub>Keyboard shortcuts for editing and export</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/gallery-3.png" alt="Diagram: Edit model feeds buildComposition, which feeds both the preview and the export" /><br /><sub>One composition drives the preview and the export</sub></td>
-    <td width="50%"><img src="docs/images/gallery-4.png" alt="Terminal output of swift test with four passing tests" /><br /><sub>swift test: edit logic plus a real cut-and-export run</sub></td>
+    <td width="50%"><img src="docs/images/gallery-3.png" alt="Diagram: Edit model feeds buildComposition, which feeds both the preview and the export" /><br /><sub>Composition flow from edit to preview and export</sub></td>
+    <td width="50%"><img src="docs/images/gallery-4.png" alt="Terminal output of swift test with four passing tests" /><br /><sub>Existing test output graphic</sub></td>
   </tr>
 </table>
 
-## Tech Stack
+## How it works
 
-| Layer | Technology |
-|---|---|
-| Language | Swift 5.10 (SwiftPM, no dependencies) |
-| UI | SwiftUI with the Observation framework |
-| Video | AVFoundation: `AVMutableComposition`, `AVPlayer`, `AVAssetExportSession`, `AVAssetImageGenerator` |
-| Tools | SwiftPM, XCTest, `make`, ad-hoc `codesign` |
+`SnipCore` stores each clip as a time range in the original file. `buildComposition` joins the retained ranges in order, copies the video track's orientation, and inserts silence where needed to keep the source audio aligned.
 
-## Getting Started
+~~~mermaid
+flowchart LR
+  Edit[Clip ranges] --> Comp[buildComposition]
+  Comp --> Player[AVPlayer preview]
+  Comp --> Export[AVAssetExportSession to MP4]
+~~~
 
-### Prerequisites
+## Run it
 
-- macOS 14 or newer (macOS 26 for the Liquid Glass look)
-- Xcode Command Line Tools with Swift 5.10+ (`xcode-select --install`)
-
-### Installation
+Build with an Xcode toolchain that includes the macOS 26 SDK. The app targets macOS 14 and later. The export test skips if `ffmpeg` is unavailable on `PATH`.
 
 ~~~bash
 git clone https://github.com/alaapjoshi/snip.git
 cd snip
 swift test
-make run       # builds Snip.app and opens it
+make run
 ~~~
 
-`make install` also copies the app to /Applications.
+`make run` builds and opens `Snip.app`. Use `make install` to build and copy it to `/Applications`.
 
-### Usage
+Open a video from the File menu, drag one into the window, or use Finder’s Open With. Move the playhead and press **Command-B** to split. Select a clip and press **Delete** to remove it. Press **Space** to preview and **Command-E** to export.
 
-Open a video, move the playhead, press Command-B to split, select a clip and press Delete to remove it, then press Command-E to export an MP4. You can also run `open -a Snip.app video.mp4`.
+## Stack
 
-## Project Structure
+| Area | Tools |
+|---|---|
+| App | Swift, SwiftUI, Observation, AppKit |
+| Media | AVFoundation for composition, thumbnails, and export, with AVKit for playback |
+| Build and tests | SwiftPM (tools version 5.10), XCTest, Make, ad-hoc code signing |
 
-~~~text
-snip/
-  Sources/Snip/       # app: window, menus, editor state, timeline and preview views
-  Sources/SnipCore/   # Edit model (clip ranges) and AVFoundation composition/export
-  Tests/              # unit tests for edit math and a cut-and-export run
-  Resources/Info.plist
-  Makefile            # app, install, run, test, lint, clean
-  PLAN.md             # original scope and what was left out
-~~~
+## Notes
 
-## How It Works
-
-~~~mermaid
-flowchart LR
-  Edit[Edit: clip ranges] --> Comp[buildComposition]
-  Comp --> Player[AVPlayer preview]
-  Comp --> Export[AVAssetExportSession to MP4]
-~~~
-
-An `Edit` holds the source URL and a list of time ranges. Splitting replaces one range with two, deleting removes one, and splits closer than 0.1 seconds to an edge are ignored. `buildComposition` lays the ranges back to back in an `AVMutableComposition`, copies the video track's rotation, and pads silence so audio stays lined up. The preview and the export both use that composition.
-
-## Future Improvements
-
-- Add a second audio track for sounds or music (listed as out of scope for now in `PLAN.md`).
-- Save projects to disk so an edit can be reopened.
-- Let the export use a smaller preset to shrink file size.
+- Each edit starts from one source video. Project saving, combining video files, and adding music are outside the current scope. See [PLAN.md](PLAN.md).
+- Splits must leave at least 0.1 seconds on each side. The last remaining clip stays in the timeline.
+- Liquid Glass controls are enabled on macOS 26. Earlier supported versions use the default controls.
 
 ## Author
 
-**Alaap Joshi** - Computer Science + Data Science, Rutgers University-New Brunswick
-[GitHub](https://github.com/alaapjoshi) | [LinkedIn](https://linkedin.com/in/alaapjoshi)
+**Alaap Joshi** · [GitHub](https://github.com/alaapjoshi) · [LinkedIn](https://linkedin.com/in/alaapjoshi)
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE).
